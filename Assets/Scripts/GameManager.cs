@@ -2,15 +2,16 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Shows the HUD, counts round wins and moves the match from round to round.
-// Round 1 is played in Arena1, rounds 2 and 3 in Arena2.
+// Maçı yöneten script: skoru tutuyor, ekrandaki yazıları güncelliyor ve turlar arasında geçiş yapıyor.
+// 1. tur Arena1'de, 2. ve 3. tur Arena2'de oynanıyor.
 public class GameManager : MonoBehaviour
 {
+    // Şampiyon olmak için gereken tur sayısı
     const int WinsNeeded = 2;
 
     public static GameManager Instance { get; private set; }
 
-    // Static, so the score survives loading the next arena.
+    // Static olduğu için yeni arena yüklenince skor sıfırlanmıyor
     static int player1Wins;
     static int player2Wins;
 
@@ -24,7 +25,7 @@ public class GameManager : MonoBehaviour
     public GameObject roundOverPanel;
     public Text roundOverText;
     public GameObject nextRoundButton;
-    public GameObject matchOverButtons;     // "Tekrar Oyna" and "Ana Menü"
+    public GameObject matchOverButtons;   // "Tekrar Oyna" ve "Ana Menü" butonları
 
     [Header("Sounds")]
     public AudioClip roundWinSound;
@@ -35,14 +36,15 @@ public class GameManager : MonoBehaviour
     static int Round { get { return player1Wins + player2Wins + 1; } }
     static string Score { get { return player1Wins + "-" + player2Wins; } }
 
-    // Every press of Play in the editor starts a new match.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    // Skoru sıfırlıyor
     static void ResetScore()
     {
         player1Wins = 0;
         player2Wins = 0;
     }
 
+    // Arena açılınca hazırlık yapıyor: tur sonu ekranını gizliyor, tur ve skoru yazıyor
     void Awake()
     {
         Instance = this;
@@ -51,33 +53,40 @@ public class GameManager : MonoBehaviour
         roundText.text = Round + ". Tur\nSkor " + Score;
     }
 
+    // İki oyuncunun can, bomba ve mermi bilgisini ekranda güncel tutuyor
     void Update()
     {
         player1Text.text = GetStatus(player1);
         player2Text.text = GetStatus(player2);
     }
 
+    // Bir oyuncunun ekranda görünen yazısını hazırlıyor
     string GetStatus(PlayerController player)
     {
         return player.playerName + "\nCan: " + player.Lives + "\nBomba: " + player.Bombs + "\nMermi: " + player.Ammo;
     }
 
+    // Bir oyuncunun bütün canları bitince çalışıyor ve turu bitiriyor
     public void PlayerLost(PlayerController loser)
     {
+        // İkisi aynı anda düşerse tur iki kez bitmesin diye
         if (IsRoundOver) return;
         IsRoundOver = true;
 
+        // Kazananı bulup skorunu bir artırıyor
         int finishedRound = Round;
         PlayerController winner = loser == player1 ? player2 : player1;
         if (winner == player1) player1Wins++;
         else player2Wins++;
 
+        // 2 turu kazanan varsa şampiyon yazısını, yoksa turu kimin kazandığını gösteriyor
         bool matchOver = player1Wins == WinsNeeded || player2Wins == WinsNeeded;
         if (matchOver)
             roundOverText.text = "Şampiyon " + winner.playerName + "!\nSkor " + Score;
         else
             roundOverText.text = finishedRound + ". Turu " + winner.playerName + " kazandı\nSkor " + Score;
 
+        // Kazanma sesini çalıyor, doğru butonları gösteriyor ve oyunu donduruyor
         SoundManager.Play(matchOver ? matchWinSound : roundWinSound);
         nextRoundButton.SetActive(!matchOver);
         matchOverButtons.SetActive(matchOver);
@@ -85,18 +94,19 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    // Called by the "Sonraki Tur" button.
+    // "Sonraki Tur" butonu bunu çağırıyor
     public void NextRound()
     {
         SceneManager.LoadScene("Arena2");
     }
 
-    // Called by the "Tekrar Oyna" button.
+    // "Tekrar Oyna" butonu bunu çağırıyor
     public void PlayAgain()
     {
         StartNewMatch();
     }
 
+    // Skoru sıfırlayıp ilk arenadan yeni bir maç başlatıyor
     public static void StartNewMatch()
     {
         ResetScore();

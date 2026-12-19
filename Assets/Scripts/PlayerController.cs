@@ -2,7 +2,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Movement, jumping, shooting, bombs, lives and respawning for one player.
+// Bir oyuncunun her şeyi burada: hareket, zıplama, ateş etme, bomba, can ve yeniden doğma.
+// İki oyuncu da aynı scripti kullanıyor, sadece tuşları farklı.
 public class PlayerController : MonoBehaviour
 {
     [Header("Controls")]
@@ -17,13 +18,13 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed = 7f;
     public float acceleration = 70f;
     public float jumpSpeed = 14f;
-    public int airJumps = 1;                    // 1 = double jump
-    public float airJumpSpeed = 9f;             // lower than the first jump, so players stay on screen
+    public int airJumps = 1;   // havadaki zıplama hakkı, 1 = çift zıplama
+    public float airJumpSpeed = 9f;   // ikinci zıplamanın gücü
 
     [Header("Knockback")]
-    public float knockbackTime = 0.3f;          // how long a hit weakens the player's control
-    public float knockbackAcceleration = 12f;   // control strength during that time
-    public float recoil = 0.8f;                 // share of the bullet's push that the shooter gets
+    public float knockbackTime = 0.3f;   // vurulunca kontrolün zayıf kaldığı süre
+    public float knockbackAcceleration = 12f;   // bu süredeki kontrol gücü
+    public float recoil = 0.8f;   // merminin itme gücünün ne kadarı ateş edene geri dönüyor
 
     [Header("Lives and bombs")]
     public int maxLives = 3;
@@ -33,7 +34,7 @@ public class PlayerController : MonoBehaviour
     [Header("References")]
     public string playerName = "P1";
     public Transform spawnPoint;
-    public Transform visual;            // flipped to face left or right
+    public Transform visual;   // karakterin görseli, sağa sola dönen kısım
     public Transform groundCheck;
     public LayerMask groundLayer;
     public SpriteRenderer heldWeapon;
@@ -61,6 +62,7 @@ public class PlayerController : MonoBehaviour
     float bulletKnockback;
     AudioClip shotSound;
 
+    // Oyun başlarken oyuncunun parçalarını bulup canını dolduruyor
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -68,40 +70,51 @@ public class PlayerController : MonoBehaviour
         Lives = maxLives;
     }
 
+    // Oyuncuyu başlangıç noktasına koyuyor
     void Start()
     {
         Respawn();
     }
 
+    // Bu kısım her karede çalışıyor: tuşlara bakıyor ve oyuncu düştü mü diye kontrol ediyor
     void Update()
     {
         Keyboard keyboard = Keyboard.current;
+        // Oyun duraklatıldıysa tuşları dikkate almıyor
         if (keyboard == null || Time.timeScale == 0f) return;
 
+        // Sağa mı sola mı gidileceğini belirliyor ve karakteri o yöne çeviriyor
         moveInput = 0f;
         if (keyboard[leftKey].isPressed) moveInput -= 1f;
         if (keyboard[rightKey].isPressed) moveInput += 1f;
         if (moveInput != 0f) Face(moveInput > 0f ? 1 : -1);
 
+        // Zıplama, aşağı inme, ateş ve bomba tuşları.
+        // Ateş tuşu basılı tutulabiliyor, diğerleri her basışta bir kez çalışıyor
         if (keyboard[jumpKey].wasPressedThisFrame) jumpPressed = true;
         if (keyboard[dropKey].wasPressedThisFrame) DropThroughPlatform();
         if (keyboard[fireKey].isPressed) Fire();
         if (keyboard[bombKey].wasPressedThisFrame) DropBomb();
 
+        // Oyuncu ekranın altına düştüyse can kaybediyor
         if (transform.position.y < fallLimit) LoseLife();
     }
 
+    // Fizikle ilgili kısım: yürüme ve zıplama burada uygulanıyor
     void FixedUpdate()
     {
-        // Speed changes gradually instead of being set directly,
-        // otherwise walking would cancel the push from bullets and bombs.
+        // Oyuncu yeni vurulduysa kısa bir süre kontrolü zayıflıyor, yoksa yürüyerek itmeyi hemen iptal edebilirdi
         float control = knockbackTimer > 0f ? knockbackAcceleration : acceleration;
         knockbackTimer -= Time.fixedDeltaTime;
 
         Vector2 velocity = rb.linearVelocity;
+        // Hızı bir anda değil, yavaş yavaş istenen hıza yaklaştırıyor
         velocity.x = Mathf.MoveTowards(velocity.x, moveInput * moveSpeed, control * Time.fixedDeltaTime);
+        // Yere basınca havadaki zıplama hakkı yenileniyor
         bool onGround = FindGround() != null;
         if (onGround) airJumpsLeft = airJumps;
+        // Çift zıplama: yerdeyken normal zıplıyor, havadayken bir hakkı daha var.
+        // İkinci zıplama biraz daha alçak, yoksa oyuncu ekrandan çok fazla çıkıyordu
         if (jumpPressed && (onGround || airJumpsLeft > 0))
         {
             if (!onGround) airJumpsLeft--;
@@ -112,21 +125,23 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity = velocity;
     }
 
-    // The ground under the player's feet, or null while in the air.
+    // Oyuncunun ayağının altında zemin var mı diye bakıyor, havadaysa null döndürüyor
     Collider2D FindGround()
     {
         if (rb.linearVelocity.y > 0.1f) return null;
         return Physics2D.OverlapBox(groundCheck.position, new Vector2(0.4f, 0.1f), 0f, groundLayer);
     }
 
+    // Aşağı tuşuna basınca platformun içinden aşağı iniyor.
+    // Sadece ince platformlarda çalışıyor, ana çatıdan geçilemiyor
     void DropThroughPlatform()
     {
-        // Only one-way platforms have a PlatformEffector2D; the main roof stays solid.
         Collider2D ground = FindGround();
         if (ground != null && ground.GetComponent<PlatformEffector2D>() != null)
             StartCoroutine(IgnorePlatform(ground));
     }
 
+    // Platformla çarpışmayı 0.4 saniye kapatıp tekrar açıyor
     IEnumerator IgnorePlatform(Collider2D platform)
     {
         Physics2D.IgnoreCollision(bodyCollider, platform, true);
@@ -134,23 +149,28 @@ public class PlayerController : MonoBehaviour
         Physics2D.IgnoreCollision(bodyCollider, platform, false);
     }
 
+    // Ateş etme: mermiyi oluşturuyor, sesi çalıyor ve cephaneyi azaltıyor
     void Fire()
     {
+        // Mermi bittiyse ya da silah henüz hazır değilse ateş etmiyor
         if (Ammo <= 0 || Time.time < nextFireTime) return;
 
         nextFireTime = Time.time + fireInterval;
+        // Mermiyi oyuncunun baktığı tarafta oluşturup fırlatıyor
         Vector3 position = transform.position + new Vector3(facing * 0.3f, 0.1f, 0f);
         Bullet bullet = Instantiate(bulletPrefab, position, Quaternion.identity);
         bullet.Launch(this, facing, bulletKnockback);
-        // A short kick for the shooter. Unlike a hit, it does not weaken the controls.
+        // Bu kısım silah ateşlenince silahı sıkan kullanıcıya geri tepme uyguluyor
         if (knockbackTimer <= 0f)
             rb.linearVelocity += new Vector2(-facing * bulletKnockback * recoil, 0f);
         SoundManager.Play(shotSound);
 
+        // Son mermi de bittiyse silah elinden gidiyor
         Ammo--;
         if (Ammo == 0) RemoveWeapon();
     }
 
+    // Oyuncunun bombası varsa bulunduğu yere bir bomba bırakıyor
     void DropBomb()
     {
         if (Bombs <= 0) return;
@@ -159,6 +179,7 @@ public class PlayerController : MonoBehaviour
         SoundManager.Play(bombDropSound);
     }
 
+    // Yerden silah alınınca çalışıyor: silahın mermisini, hızını, itme gücünü ve sesini oyuncuya veriyor
     public void GiveWeapon(WeaponPickup weapon)
     {
         Ammo = weapon.ammo;
@@ -169,19 +190,21 @@ public class PlayerController : MonoBehaviour
         heldWeapon.enabled = true;
     }
 
+    // Oyuncunun elindeki silahı kaldırıyor
     void RemoveWeapon()
     {
         Ammo = 0;
         heldWeapon.enabled = false;
     }
 
-    // Called by bullets and bombs.
+    // Mermi ya da bomba isabet edince oyuncuyu iten kısım
     public void Push(Vector2 push)
     {
         rb.linearVelocity += push;
         knockbackTimer = knockbackTime;
     }
 
+    // Düşen oyuncunun canını bir azaltıyor. Canı kaldıysa yeniden doğuyor, kalmadıysa tur bitiyor
     void LoseLife()
     {
         Lives--;
@@ -197,6 +220,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Oyuncuyu silahsız ve bombaları dolu şekilde başlangıç noktasına geri getiriyor
     void Respawn()
     {
         RemoveWeapon();
@@ -208,6 +232,7 @@ public class PlayerController : MonoBehaviour
         Face(spawnPoint.position.x < 0f ? 1 : -1);
     }
 
+    // Karakteri sağa ya da sola çeviriyor
     void Face(int direction)
     {
         facing = direction;

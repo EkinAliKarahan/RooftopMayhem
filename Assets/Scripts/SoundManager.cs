@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Plays the music, the sound effects and the button clicks.
-// It survives scene loads, so the game music does not restart between rounds.
+// Müzikleri, ses efektlerini ve buton seslerini çalan script.
+// Sahne değişince silinmiyor, böylece müzik turlar arasında baştan başlamıyor.
 public class SoundManager : MonoBehaviour
 {
     static SoundManager instance;
@@ -14,9 +14,9 @@ public class SoundManager : MonoBehaviour
     public AudioClip gameMusic;
     public AudioClip clickSound;
 
+    // Her sahnede bir SoundManager var ama sadece ilki kalıyor, diğerleri kendini siliyor
     void Awake()
     {
-        // Every scene has a SoundManager, only the first one stays.
         if (instance != null)
         {
             Destroy(gameObject);
@@ -24,15 +24,18 @@ public class SoundManager : MonoBehaviour
         }
 
         instance = this;
+        // Sahne değişince silinmesin diye
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    // Bu obje silinirse sahne değişimini dinlemeyi bırakıyor
     void OnDestroy()
     {
         if (instance == this) SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    // Yeni sahne açılınca doğru müziği seçiyor ve bütün butonlara tıklama sesi ekliyor
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         PlayMusic(scene.name == "MainMenu" ? menuMusic : gameMusic);
@@ -41,6 +44,7 @@ public class SoundManager : MonoBehaviour
             button.onClick.AddListener(PlayClick);
     }
 
+    // Aynı müzik zaten çalıyorsa baştan başlatmıyor
     void PlayMusic(AudioClip music)
     {
         if (musicSource.clip == music) return;
@@ -48,11 +52,13 @@ public class SoundManager : MonoBehaviour
         musicSource.Play();
     }
 
+    // Butona basma sesi
     void PlayClick()
     {
         Play(clickSound);
     }
 
+    // Diğer scriptler ses efekti çalmak için bunu kullanıyor
     public static void Play(AudioClip clip, float volume = 1f)
     {
         if (instance != null && clip != null) instance.effectSource.PlayOneShot(clip, volume);
