@@ -24,9 +24,9 @@ public class GameManager : MonoBehaviour
     public GameObject roundOverPanel;
     public Text roundOverText;
     public GameObject nextRoundButton;
-    public GameObject playAgainButton;
+    public GameObject matchOverButtons;     // "Tekrar Oyna" and "Ana Menü"
 
-    bool roundOver;
+    public bool IsRoundOver { get; private set; }
 
     static int Round { get { return player1Wins + player2Wins + 1; } }
     static string Score { get { return player1Wins + "-" + player2Wins; } }
@@ -60,8 +60,8 @@ public class GameManager : MonoBehaviour
 
     public void PlayerLost(PlayerController loser)
     {
-        if (roundOver) return;
-        roundOver = true;
+        if (IsRoundOver) return;
+        IsRoundOver = true;
 
         int finishedRound = Round;
         PlayerController winner = loser == player1 ? player2 : player1;
@@ -75,7 +75,7 @@ public class GameManager : MonoBehaviour
             roundOverText.text = finishedRound + ". Turu " + winner.playerName + " kazandı\nSkor " + Score;
 
         nextRoundButton.SetActive(!matchOver);
-        playAgainButton.SetActive(matchOver);
+        matchOverButtons.SetActive(matchOver);
         roundOverPanel.SetActive(true);
         Time.timeScale = 0f;
     }
@@ -88,6 +88,11 @@ public class GameManager : MonoBehaviour
 
     // Called by the "Tekrar Oyna" button.
     public void PlayAgain()
+    {
+        StartNewMatch();
+    }
+
+    public static void StartNewMatch()
     {
         ResetScore();
         SceneManager.LoadScene("Arena1");
