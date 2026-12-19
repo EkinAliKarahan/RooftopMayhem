@@ -9,6 +9,7 @@ public class MenuManager : MonoBehaviour
     [Header("Main menu scene")]
     public GameObject mainPanel;
     public GameObject howToPlayPanel;
+    public GameObject creditsPanel;
     public GameObject quitButton;
 
     [Header("Arena scenes")]
@@ -61,6 +62,18 @@ public class MenuManager : MonoBehaviour
     public void HideHowToPlay()
     {
         howToPlayPanel.SetActive(false);
+        mainPanel.SetActive(true);
+    }
+
+    public void ShowCredits()
+    {
+        mainPanel.SetActive(false);
+        creditsPanel.SetActive(true);
+    }
+
+    public void HideCredits()
+    {
+        creditsPanel.SetActive(false);
         mainPanel.SetActive(true);
     }
 

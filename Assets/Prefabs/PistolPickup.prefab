@@ -154,4 +154,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
   ammo: 12
   fireInterval: 0.4
-  knockback: 9
+  knockback: 10
+  shotSound: {fileID: 8300000, guid: 8be57ce92e1e68b40b09d958e0fe392c, type: 3}
+  pickupSound: {fileID: 8300000, guid: 81b9c078c9b748a4a8a0a6c3c7c07d98, type: 3}

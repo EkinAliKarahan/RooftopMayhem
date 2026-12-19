@@ -8,6 +8,7 @@ public class Bomb : MonoBehaviour
     public float knockback = 15f;
     public LayerMask playerLayer;
     public GameObject explosionPrefab;
+    public AudioClip explosionSound;
 
     SpriteRenderer spriteRenderer;
     float timer;
@@ -36,6 +37,7 @@ public class Bomb : MonoBehaviour
         }
 
         Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+        SoundManager.Play(explosionSound);
         Destroy(gameObject);
     }
 }

@@ -6,6 +6,8 @@ public class WeaponPickup : MonoBehaviour
     public int ammo = 12;
     public float fireInterval = 0.4f;
     public float knockback = 9f;
+    public AudioClip shotSound;
+    public AudioClip pickupSound;
 
     bool taken;
 
@@ -16,6 +18,7 @@ public class WeaponPickup : MonoBehaviour
 
         taken = true;
         player.GiveWeapon(this);
+        SoundManager.Play(pickupSound);
         Destroy(gameObject);
     }
 }

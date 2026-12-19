@@ -177,3 +177,4 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   explosionPrefab: {fileID: 3545113453176429579, guid: 0d8ea097f9ded9b4ca312faa774bd35f, type: 3}
+  explosionSound: {fileID: 8300000, guid: 4ce9fe1273384cf40908fb88e244bee5, type: 3}

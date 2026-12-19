@@ -437,8 +437,11 @@ MonoBehaviour:
   moveSpeed: 7
   acceleration: 70
   jumpSpeed: 14
+  airJumps: 1
+  airJumpSpeed: 9
   knockbackTime: 0.3
   knockbackAcceleration: 12
+  recoil: 0.8
   maxLives: 3
   bombsPerLife: 2
   fallLimit: -7
@@ -452,6 +455,9 @@ MonoBehaviour:
   heldWeapon: {fileID: 5177573421082098088}
   bulletPrefab: {fileID: 4346067308068701062, guid: 1f61dc5740d421f41868b7608e556ea9, type: 3}
   bombPrefab: {fileID: 7210971211475556124, guid: 3f891649dbe93d842a1b09a0706d943c, type: 3}
+  jumpSound: {fileID: 8300000, guid: e563ea399d1fe8e4a8efa3e7e1bdca27, type: 3}
+  bombDropSound: {fileID: 8300000, guid: 9d5acc90c23a7304a9da5f5570ac39e5, type: 3}
+  fallSound: {fileID: 8300000, guid: 661b1cb686c78634d91dd23b39b4b558, type: 3}
 --- !u!1 &3160243661425129825
 GameObject:
   m_ObjectHideFlags: 0

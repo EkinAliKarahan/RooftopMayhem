@@ -17,10 +17,13 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed = 7f;
     public float acceleration = 70f;
     public float jumpSpeed = 14f;
+    public int airJumps = 1;                    // 1 = double jump
+    public float airJumpSpeed = 9f;             // lower than the first jump, so players stay on screen
 
     [Header("Knockback")]
     public float knockbackTime = 0.3f;          // how long a hit weakens the player's control
     public float knockbackAcceleration = 12f;   // control strength during that time
+    public float recoil = 0.8f;                 // share of the bullet's push that the shooter gets
 
     [Header("Lives and bombs")]
     public int maxLives = 3;
@@ -37,6 +40,11 @@ public class PlayerController : MonoBehaviour
     public Bullet bulletPrefab;
     public Bomb bombPrefab;
 
+    [Header("Sounds")]
+    public AudioClip jumpSound;
+    public AudioClip bombDropSound;
+    public AudioClip fallSound;
+
     public int Lives { get; private set; }
     public int Bombs { get; private set; }
     public int Ammo { get; private set; }
@@ -45,11 +53,13 @@ public class PlayerController : MonoBehaviour
     Collider2D bodyCollider;
     float moveInput;
     bool jumpPressed;
+    int airJumpsLeft;
     int facing = 1;
     float knockbackTimer;
     float nextFireTime;
     float fireInterval;
     float bulletKnockback;
+    AudioClip shotSound;
 
     void Awake()
     {
@@ -90,7 +100,14 @@ public class PlayerController : MonoBehaviour
 
         Vector2 velocity = rb.linearVelocity;
         velocity.x = Mathf.MoveTowards(velocity.x, moveInput * moveSpeed, control * Time.fixedDeltaTime);
-        if (jumpPressed && FindGround() != null) velocity.y = jumpSpeed;
+        bool onGround = FindGround() != null;
+        if (onGround) airJumpsLeft = airJumps;
+        if (jumpPressed && (onGround || airJumpsLeft > 0))
+        {
+            if (!onGround) airJumpsLeft--;
+            velocity.y = onGround ? jumpSpeed : airJumpSpeed;
+            SoundManager.Play(jumpSound);
+        }
         jumpPressed = false;
         rb.linearVelocity = velocity;
     }
@@ -125,6 +142,10 @@ public class PlayerController : MonoBehaviour
         Vector3 position = transform.position + new Vector3(facing * 0.3f, 0.1f, 0f);
         Bullet bullet = Instantiate(bulletPrefab, position, Quaternion.identity);
         bullet.Launch(this, facing, bulletKnockback);
+        // A short kick for the shooter. Unlike a hit, it does not weaken the controls.
+        if (knockbackTimer <= 0f)
+            rb.linearVelocity += new Vector2(-facing * bulletKnockback * recoil, 0f);
+        SoundManager.Play(shotSound);
 
         Ammo--;
         if (Ammo == 0) RemoveWeapon();
@@ -135,6 +156,7 @@ public class PlayerController : MonoBehaviour
         if (Bombs <= 0) return;
         Bombs--;
         Instantiate(bombPrefab, transform.position, Quaternion.identity);
+        SoundManager.Play(bombDropSound);
     }
 
     public void GiveWeapon(WeaponPickup weapon)
@@ -142,6 +164,7 @@ public class PlayerController : MonoBehaviour
         Ammo = weapon.ammo;
         fireInterval = weapon.fireInterval;
         bulletKnockback = weapon.knockback;
+        shotSound = weapon.shotSound;
         heldWeapon.sprite = weapon.GetComponent<SpriteRenderer>().sprite;
         heldWeapon.enabled = true;
     }
@@ -162,6 +185,7 @@ public class PlayerController : MonoBehaviour
     void LoseLife()
     {
         Lives--;
+        SoundManager.Play(fallSound);
         if (Lives > 0)
         {
             Respawn();

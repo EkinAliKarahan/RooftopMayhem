@@ -26,6 +26,10 @@ public class GameManager : MonoBehaviour
     public GameObject nextRoundButton;
     public GameObject matchOverButtons;     // "Tekrar Oyna" and "Ana Menü"
 
+    [Header("Sounds")]
+    public AudioClip roundWinSound;
+    public AudioClip matchWinSound;
+
     public bool IsRoundOver { get; private set; }
 
     static int Round { get { return player1Wins + player2Wins + 1; } }
@@ -74,6 +78,7 @@ public class GameManager : MonoBehaviour
         else
             roundOverText.text = finishedRound + ". Turu " + winner.playerName + " kazandı\nSkor " + Score;
 
+        SoundManager.Play(matchOver ? matchWinSound : roundWinSound);
         nextRoundButton.SetActive(!matchOver);
         matchOverButtons.SetActive(matchOver);
         roundOverPanel.SetActive(true);
